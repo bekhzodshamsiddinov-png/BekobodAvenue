@@ -244,6 +244,8 @@ header>*{pointer-events:auto}
 #ld .info{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padding-top:12px}
 #ld .info b{color:#fff;font-weight:500}
 @media (max-width:860px){#ab .two{grid-template-columns:1fr}#ab .stats{grid-template-columns:1fr 1fr}#ab .cards{grid-template-columns:1fr}#ab .gal{grid-template-columns:1fr 1fr}#ab .gal button:first-child{grid-column:span 2;grid-row:auto;aspect-ratio:16/9}.hb .btn.sec span{display:none}}
+#wk{position:fixed;inset:0;z-index:42;background:#000;display:none}#wk.on{display:block}#wk iframe{width:100%;height:100%;border:0;display:block}
+#uv .enter2{position:absolute;z-index:2;left:50%;bottom:62px;transform:translateX(-50%)}
 @media (max-width:860px){#rv .strip button{width:96px}#rv .arw{width:42px;height:42px}}
 @media (max-width:860px){#uv{grid-template-columns:1fr;grid-template-rows:55% 45%}#uv .stage{margin:calc(64px + var(--st)) var(--sr) 8px var(--sl)}#uv .side{margin:0 var(--sr) calc(12px + var(--sb)) var(--sl)}}
 .unit.btnu{cursor:pointer;text-align:left;font:inherit;color:inherit;background:none}
@@ -287,6 +289,7 @@ header>*{pointer-events:auto}
   <button class="btn x" id="uvX">✕ Yopish</button>
 </div>
 <div id="flyz"></div>
+<div id="wk" role="dialog" aria-modal="true" aria-label="Xonadon ichida 3D"></div>
 <div id="rv" role="dialog" aria-modal="true" aria-label="Xona ichki ko'rinishi">
   <div class="ph" id="rvA"></div><div class="ph" id="rvB"></div><div class="vig"></div>
   <div class="hint" id="rvHint">Sichqoncha bilan suring — atrofga qarang</div>
@@ -573,11 +576,13 @@ $('#bDay').onclick=()=>{nightT=nightT?0:1;$('#bDay').setAttribute('aria-pressed'
 
 /* ---------- intro: descend through the clouds ---------- */
 let intro=null;
-function ready(){ready.done=true;$('#go').disabled=false;$('#go').textContent='Sayohatni boshlash →';}
+function ready(){ready.done=true;$('#go').disabled=false;$('#go').textContent='Sayohatni boshlash →';if(/^#xonadon=/.test(location.hash)){$('#go').click();setTimeout(()=>{if(intro)intro.t=intro.dur;},300);}}
 $('#go').onclick=()=>{$('#intro').classList.add('gone');$('#title').classList.add('on');
   intro={t:0,dur:9,p0:camera.position.clone(),mid:new THREE.Vector3(60,260,420),p1:HOME.p.clone()};};
 function endIntro(){intro=null;controls.target.copy(HOME.t);controls.enabled=true;controls.autoRotate=true;rotBtn(true);
-  setTimeout(()=>$('#title').classList.remove('on'),2500);panel.classList.add('on');$('#ctrl').classList.add('on');$('#hint').classList.add('on');setTimeout(()=>$('#hint').classList.remove('on'),7000);listView();}
+  setTimeout(()=>$('#title').classList.remove('on'),2500);panel.classList.add('on');$('#ctrl').classList.add('on');$('#hint').classList.add('on');setTimeout(()=>$('#hint').classList.remove('on'),7000);listView();
+  const m=location.hash.match(/^#xonadon=(\d+)-(.+)$/);if(m){const f=+m[1],no=decodeURIComponent(m[2]);const b=BLD.find(x=>x.id==='A');const us=b&&b.units[f];const i=us?us.findIndex(u=>u.no===no):-1;
+    if(i>=0){selB=BLD.indexOf(b);selF=f;floorView();pickFloor(f);setTimeout(()=>flyToUnit(b,f,us,i),800);}}}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&intro){intro.t=intro.dur;}});
 
 
@@ -618,7 +623,8 @@ function renderUnit(){const it=uvList[uvIdx],u=it.cat;const ST={free:'Sotuvda',r
   $('#uvTabs').innerHTML=`<button aria-pressed="${uvTab==='3d'}" data-t="3d">3D reja</button><button aria-pressed="${uvTab==='loc'}" data-t="loc">Qavatdagi o'rni</button>`;
   $('#uvTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{uvTab=b.dataset.t;renderUnit();});
   setImg(uvTab==='3d'?`assets/plans/u/${u.id}.webp`:`assets/plans/loc/${u.id}.webp`);uvImg.alt=`${u.rooms} kvartira, ${u.area} m², ${uvTab==='3d'?'3D reja':'qavatdagi o\'rni'}`;
-  const RL=roomsOf(u.id);$('#uvStage .enter')?.remove();
+  const RL=roomsOf(u.id);$('#uvStage .enter')?.remove();$('#uvStage .enter2')?.remove();
+  if(WALKS.includes(u.id)&&uvTab==='3d'){const w=document.createElement('button');w.className='btn fill enter2';w.textContent='🚶 3D ichida yurish';w.onclick=e=>{e.stopPropagation();openWalk(u.id,it.no);};uvStage.appendChild(w);}
   if(RL.length&&uvTab==='3d'){const b=document.createElement('button');b.className='enter';b.textContent='▸ Xonadon ichiga kirish';b.onclick=e=>{e.stopPropagation();openRooms(0);};uvStage.appendChild(b);}
   const rth=RL.length?`<div class="k" style="margin-top:18px">Xonalar ichidan</div><div class="rthumbs">${RL.map((k,j)=>`<button data-j="${j}" style="background-image:url('${rSrc(u.id,k)}')" aria-label="${RNAME[k]}"><span>${RNAME[k]}</span></button>`).join('')}</div>`:'';
   const rows=u.list.map((r,i)=>`<tr><td>${i+1}</td><td>${r[0]}</td><td>${String(r[1]).replace('.',',')} m²</td></tr>`).join('');
@@ -628,11 +634,14 @@ function renderUnit(){const it=uvList[uvIdx],u=it.cat;const ST={free:'Sotuvda',r
    <table><tbody>${rows}</tbody></table>
    <div class="pn"><button class="btn" id="uvP" ${uvList.length<2?'disabled':''}>← Oldingi</button><button class="btn" id="uvN" ${uvList.length<2?'disabled':''}>Keyingi →</button></div>
    <div class="pn"><button class="btn fill" data-lead="A-blok, ${uvFloor}-qavat, № ${it.no}">Narxni so'rash</button></div>
+   <div class="pn"><a class="btn" href="assets/plans/u/${u.id}.webp" download="Bekobod-Avenue_${it.no}_reja.webp">⬇ Rejani yuklab olish</a><button class="btn" id="uvShare">↗ Ulashish</button></div>
    <div class="pn"><button class="btn" id="uvFP">Butun qavat rejasi</button></div>
    <p class="note">Rejalar loyiha hujjatlaridan. Holati (sotuvda/bron) namuna.</p>`;
   $('#uvP').onclick=()=>{uvIdx=(uvIdx-1+uvList.length)%uvList.length;renderUnit();};$('#uvN').onclick=()=>{uvIdx=(uvIdx+1)%uvList.length;renderUnit();};
   $('#uvFP').onclick=()=>openPlans(uvFloor);
-  $('#uvSide').querySelectorAll('.rthumbs button').forEach(b=>b.onclick=()=>openRooms(+b.dataset.j));}
+  $('#uvSide').querySelectorAll('.rthumbs button').forEach(b=>b.onclick=()=>openRooms(+b.dataset.j));
+  $('#uvShare').onclick=async()=>{const url=location.origin+location.pathname+`#xonadon=${uvFloor}-${it.no}`;const t=`Bekobod Avenue · A blok · ${uvFloor}-qavat · № ${it.no} · ${u.rooms}, ${String(u.area).replace('.',',')} m²`;
+    try{if(navigator.share){await navigator.share({title:t,url});return;}await navigator.clipboard.writeText(url);$('#uvShare').textContent='✓ Havola nusxalandi';}catch(e){}};}
 function openPlans(f){const L=floorPlansFor(f);if(!L.length)return;uvKind='plan';uv.classList.add('on');let i=0;
   const draw=()=>{const p=L[i];$('#uvTabs').innerHTML=L.map((q,k)=>`<button aria-pressed="${k===i}" data-k="${k}">${k+1}-seksiya</button>`).join('');
     $('#uvTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{i=+b.dataset.k;draw();});setImg(`assets/plans/floor/${p.id}.webp`);uvImg.alt=`${f}-qavat rejasi, ${i+1}-seksiya`;
@@ -717,6 +726,13 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;
   else if(ab.classList.contains('on')){closeAbout();e.stopImmediatePropagation();}
   if(lbx.classList.contains('on')&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))openLB(lbi+(e.key==='ArrowRight'?1:-1));},true);
 addEventListener('keydown',e=>{if(lbx.classList.contains('on')&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.stopImmediatePropagation();openLB(lbi+(e.key==='ArrowRight'?1:-1));}},true);
+
+/* ---------- 3D ichida yurish (xonadon.html, iframe ichida) ---------- */
+let WALKS=[];fetch('assets/walk/index.json').then(r=>r.ok?r.json():[]).then(j=>{WALKS=j;if(uv.classList.contains('on')&&uvKind==='unit')renderUnit();}).catch(()=>{});
+const wk=$('#wk');
+function openWalk(id,no){wk.innerHTML=`<iframe title="Xonadon ichida 3D" src="xonadon.html?u=${id}&f=${uvFloor}&n=${encodeURIComponent(no)}" allow="fullscreen"></iframe>`;wk.classList.add("on");paused=true;}
+function closeWalk(){wk.classList.remove('on');wk.innerHTML='';paused=false;}
+addEventListener('message',e=>{if(e.source!==wk.querySelector('iframe')?.contentWindow)return;const d=e.data||{};if(d.type==='walk-close')closeWalk();if(d.type==='walk-lead'){closeWalk();openLead(d.ctx);}});
 function closeUV(){uv.classList.remove('on');}
 $('#uvX').onclick=closeUV;
 addEventListener('keydown',e=>{if(!uv.classList.contains('on'))return;if(e.key==='Escape')closeUV();if(uvKind==='unit'&&e.key==='ArrowRight')$('#uvN')?.click();if(uvKind==='unit'&&e.key==='ArrowLeft')$('#uvP')?.click();});
@@ -730,7 +746,8 @@ function flyToUnit(b,f,list,i){const [y0,y1]=floorY(f);const r=b.rects[0];const 
 const tmp=new THREE.Vector3(),lerp3=(a,b,c,t)=>{const u=1-t;return new THREE.Vector3(u*u*a.x+2*u*t*b.x+t*t*c.x,u*u*a.y+2*u*t*b.y+t*t*c.y,u*u*a.z+2*u*t*b.z+t*t*c.z);};
 const cA=new THREE.Vector3(),cB=new THREE.Vector3();
 let last=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.05);last=now;
+let paused=false;
+function frame(now){requestAnimationFrame(frame);if(paused)return;const dt=Math.min((now-last)/1000,.05);last=now;
   if(intro){intro.t+=dt;const k=ease(clamp(intro.t/intro.dur,0,1));camera.position.copy(lerp3(intro.p0,intro.mid,intro.p1,k));camera.lookAt(HOME.t);
     clouds.children.forEach(s=>{s.material.opacity=clamp((camera.position.y-120)/160,0,1)*.95;});if(intro.t>=intro.dur){clouds.visible=false;endIntro();}}
   else if(fly){fly.t+=dt;const k=ease(clamp(fly.t/fly.dur,0,1));camera.position.lerpVectors(fly.p0,fly.p1,k);controls.target.lerpVectors(fly.t0,fly.t1,k);camera.lookAt(controls.target);
