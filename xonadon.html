@@ -270,7 +270,7 @@ const BAKED_SET=new Set();
 async function loadBaked(){if(!L.baked)return;try{
   const [gl,lm]=await Promise.all([new GLTFLoader().loadAsync(L.baked.glb),new THREE.TextureLoader().loadAsync(L.baked.lightmap)]);
   lm.colorSpace=THREE.SRGBColorSpace;lm.channel=1;lm.flipY=false;lm.anisotropy=4;
-  const I=Math.PI*(L.baked.scale||1);
+  const I=Math.PI*(L.baked.scale||1)*(+(Q.get('gain'))||L.baked.gain||1);
   gl.scene.traverse(o=>{if(!o.isMesh)return;BAKED_SET.add(o);const m=o.material;const e=m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>.3;
     o.material=e?new THREE.MeshBasicMaterial({color:0xfff6e8}):new THREE.MeshBasicMaterial({map:m.map||null,color:m.color,lightMap:lm,lightMapIntensity:I,side:m.side});o.matrixAutoUpdate=false;o.updateMatrix();});
   BAKED=gl.scene;apt.add(BAKED);BAKED.visible=false;if(S.mode!=='over')useBaked(true);}catch(e){console.warn('baked',e);}}
@@ -372,7 +372,7 @@ requestAnimationFrame(frame);
 if(Q.get('export')==='1'){window.__exportApt=async()=>{MAT.glass.thickness=0;MAT.glass.transmission=0;const {GLTFExporter}=await import('three/addons/exporters/GLTFExporter.js');let i=0;const lights=[];
   apt.traverse(o=>{if(o.isLight)lights.push(o);if(o.isMesh){o.name=`m${i++}_${o.material.name||'x'}`;}});lights.forEach(l=>l.parent.remove(l));
   const keep=apt.matrix.clone();apt.position.set(0,0,0);apt.rotation.set(0,0,0);apt.updateMatrixWorld(true);
-  const ab=await new GLTFExporter().parseAsync(apt,{binary:true});const b=new Uint8Array(ab);let s='';for(let k=0;k<b.length;k+=32768)s+=String.fromCharCode.apply(null,b.subarray(k,k+32768));return btoa(s);};}
+  const ab=await new GLTFExporter().parseAsync(apt,{binary:true,onlyVisible:false});const b=new Uint8Array(ab);let s='';for(let k=0;k<b.length;k+=32768)s+=String.fromCharCode.apply(null,b.subarray(k,k+32768));return btoa(s);};}
 if(Q.get('start')==='tour')siteP.then(()=>setTimeout(()=>startTour(0),600));
 </script>
 </body>
