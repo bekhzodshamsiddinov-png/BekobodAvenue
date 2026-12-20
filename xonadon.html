@@ -77,6 +77,7 @@ body.over #ov{display:block}
 import * as THREE from 'three';
 import { makeSky, makeContext, loadSite, floorY, SUN_DIR } from './js/surroundings.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const $=s=>document.querySelector(s);const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -146,6 +147,7 @@ const MAT={
  orange:M({color:0xe48a2e,roughness:.6}),
 };
 
+for(const k in MAT)MAT[k].name=k;
 /* ---------- helpers ---------- */
 const COL=[];// collision boxes in apartment-local xz: [x0,z0,x1,z1]
 function box(w,h,d,mat,x,y,z,parent,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;(parent||apt).add(m);return m;}
@@ -260,6 +262,18 @@ function placeCam(){camera.position.copy(W(S.x,EYE,S.z));camera.rotation.set(S.p
 const OVER={p:[13.5,13.0,15.5],t:[4.4,-.6,3.0]};
 const FOV=camera.fov;function overCam(t){camera.fov=mobile?50:38;camera.updateProjectionMatrix();const sx=mobile?0:-4.2;camera.position.copy(W(OVER.p[0]+sx,OVER.p[1],OVER.p[2]));camera.lookAt(W(OVER.t[0]+sx,OVER.t[1],OVER.t[2]));}
 function setCeil(v){apt.traverse(o=>{if(o.userData.ceil)o.visible=v;});}
+/* ---------- oldindan hisoblangan yorug'lik (Blender/Cycles lightmap) ---------- */
+let BAKED=null;const PROC=[];apt.children.forEach(c=>PROC.push(c));
+const keepLive=o=>{let m=o.material;return m&&(m===MAT.glass||m===MAT.curtain);};
+function useBaked(on){if(!BAKED)return;BAKED.visible=on;apt.traverse(o=>{if(o.isMesh&&!BAKED_SET.has(o))o.visible=on?keepLive(o):true;});if(!on)setCeil(false);}
+const BAKED_SET=new Set();
+async function loadBaked(){if(!L.baked)return;try{
+  const [gl,lm]=await Promise.all([new GLTFLoader().loadAsync(L.baked.glb),new THREE.TextureLoader().loadAsync(L.baked.lightmap)]);
+  lm.colorSpace=THREE.SRGBColorSpace;lm.channel=1;lm.flipY=false;lm.anisotropy=4;
+  const I=Math.PI*(L.baked.scale||1);
+  gl.scene.traverse(o=>{if(!o.isMesh)return;BAKED_SET.add(o);const m=o.material;const e=m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>.3;
+    o.material=e?new THREE.MeshBasicMaterial({color:0xfff6e8}):new THREE.MeshBasicMaterial({map:m.map||null,color:m.color,lightMap:lm,lightMapIntensity:I,side:m.side});o.matrixAutoUpdate=false;o.updateMatrix();});
+  BAKED=gl.scene;apt.add(BAKED);BAKED.visible=false;if(S.mode!=='over')useBaked(true);}catch(e){console.warn('baked',e);}}
 
 /* ---------- rooms ---------- */
 const roomAt=(x,z)=>L.rooms.find(r=>r.rects.some(([a,b,c,d])=>x>=a-.05&&x<=c+.05&&z>=b-.05&&z<=d+.05));
@@ -291,7 +305,7 @@ function resolve(){for(let it=0;it<3;it++)for(const [a,b,c,d] of COL){const nx=c
 /* ---------- modes ---------- */
 const hint=$('#hint');let hintT=0;function showHint(t){hint.textContent=t;hint.style.opacity=1;clearTimeout(hintT);hintT=setTimeout(()=>hint.style.opacity=0,3600);}
 function setMode(m){if(S.mode==='over'&&m!=='over'){camera.fov=FOV;camera.updateProjectionMatrix();}S.mode=m;document.body.classList.toggle('over',m==='over');document.body.classList.toggle('free',m==='free');$('#mTour').setAttribute('aria-pressed',m==='tour');$('#mFree').setAttribute('aria-pressed',m==='free');
-  setCeil(m!=='over');OUT.forEach(o=>o.visible=m!=='over');scene.fog.far=m==='over'?1e5:3600;if(m==='free'){S.tw=null;showHint(mobile?'Joystik bilan yuring · ekranni surib qarang':'Ekranni bosing — sichqoncha bilan qarash · W A S D — yurish');}
+  setCeil(m!=='over');useBaked(m!=='over');OUT.forEach(o=>o.visible=m!=='over');scene.fog.far=m==='over'?1e5:3600;if(m==='free'){S.tw=null;showHint(mobile?'Joystik bilan yuring · ekranni surib qarang':'Ekranni bosing — sichqoncha bilan qarash · W A S D — yurish');}
   if(m==='over'){S.tw=null;overCam();}}
 function goStep(i){S.tour=clamp(i,0,L.tour.length-1);const st=L.tour[S.tour];const y1=yawTo(...st.p,...st.look);let dy=y1-S.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));
   S.tw={x0:S.x,z0:S.z,y0:S.yaw,x1:st.p[0],z1:st.p[1],y1:S.yaw+dy,t:0,dur:RM?.01:Math.max(1.4,Math.hypot(st.p[0]-S.x,st.p[1]-S.z)*.55+.9),hold:0};S.lookOff=0;
@@ -353,8 +367,12 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 
 /* start */
 resolve();overCam();setCeil(false);OUT.forEach(o=>o.visible=false);updRoom(true);
-siteP.then(()=>{prog.style.width='100%';renderer.compile(scene,camera);setTimeout(()=>{$('#load').classList.add('gone');ready=true;},250);});
+Promise.all([siteP,loadBaked()]).then(()=>{prog.style.width='100%';renderer.compile(scene,camera);setTimeout(()=>{$('#load').classList.add('gone');ready=true;},250);});
 requestAnimationFrame(frame);
+if(Q.get('export')==='1'){window.__exportApt=async()=>{MAT.glass.thickness=0;MAT.glass.transmission=0;const {GLTFExporter}=await import('three/addons/exporters/GLTFExporter.js');let i=0;const lights=[];
+  apt.traverse(o=>{if(o.isLight)lights.push(o);if(o.isMesh){o.name=`m${i++}_${o.material.name||'x'}`;}});lights.forEach(l=>l.parent.remove(l));
+  const keep=apt.matrix.clone();apt.position.set(0,0,0);apt.rotation.set(0,0,0);apt.updateMatrixWorld(true);
+  const ab=await new GLTFExporter().parseAsync(apt,{binary:true});const b=new Uint8Array(ab);let s='';for(let k=0;k<b.length;k+=32768)s+=String.fromCharCode.apply(null,b.subarray(k,k+32768));return btoa(s);};}
 if(Q.get('start')==='tour')siteP.then(()=>setTimeout(()=>startTour(0),600));
 </script>
 </body>

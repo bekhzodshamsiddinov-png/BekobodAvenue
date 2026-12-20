@@ -656,5 +656,11 @@
    4.0,
    7.3
   ]
+ },
+ "baked": {
+  "glb": "assets/walk/u10-001_baked.glb",
+  "lightmap": "assets/walk/u10-001_lm.webp",
+  "scale": 2.8077,
+  "note": "Blender Cycles, 2048px, 160 sample, quyosh + osmon + 6 ta ship chirog'i"
  }
 }
