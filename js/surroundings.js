@@ -97,8 +97,8 @@ export function makeContext({ mobile }) {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(colA, 3)); geo.setIndex(idx);
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: true })); return m;
   };
-  g.add(ridge(3300, 60, 520, 0x8b98a6, 0xc9d2dc, -2.9, .3, 240));   // uzoq, ko'kimtir
-  g.add(ridge(2700, 20, 260, 0x7a8466, 0xa2a68e, -2.4, -0.5, 200)); // yaqinroq tepaliklar
+  g.add(ridge(3300, 60, 520, 0x8b98a6, 0xc9d2dc, -3.9, .6, 300));   // uzoq, ko'kimtir
+  g.add(ridge(2700, 20, 260, 0x7a8466, 0xa2a68e, -3.6, -1.2, 220)); // yaqinroq tepaliklar
 
   // bulutlar
   const puff = ctex(256, 256, (x, w, h) => { for (let i = 0; i < 18; i++) { const px = w * (.22 + RND() * .56), py = h * (.36 + RND() * .3), r = w * (.1 + RND() * .2); const gr = x.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); } });
