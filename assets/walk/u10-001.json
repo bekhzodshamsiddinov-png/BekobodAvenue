@@ -4,11 +4,12 @@
  "h": 2.8,
  "site": {
   "pos": [
-   31,
-   30,
-   -20
+   36,
+   0,
+   -10
   ],
-  "rotY": 0
+  "rotY": 3.14159265,
+  "note": "Hovli ichida, A va B bloklar orasida; balkon janubga (+z) qaraydi. y = qavat balandligi"
  },
  "rooms": [
   {
