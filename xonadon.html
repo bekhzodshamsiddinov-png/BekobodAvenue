@@ -83,7 +83,7 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const Q=new URLSearchParams(location.search);const UID=Q.get('u')||'u10-001';const FLOOR=+Q.get('f')||10;const NO=Q.get('n')||'';
 const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<760;
 const inFrame=window.parent!==window;
-const L=await fetch(`assets/walk/${UID}.json`).then(r=>r.json());
+const L=await fetch(`assets/walk/${UID}.json`,{cache:'no-cache'}).then(r=>r.json());
 const CAT=await fetch('assets/plans/units.json').then(r=>r.json()).then(a=>a.find(u=>u.id===UID)).catch(()=>null);
 let PICS={};fetch('assets/rooms/rooms.json').then(r=>r.ok?r.json():{}).then(j=>{PICS=j;updRoom(true);}).catch(()=>{});
 const H=L.h;const EYE=1.58;
@@ -96,7 +96,7 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFi
 renderer.shadowMap.enabled=true;renderer.setClearColor(0x17181c);renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
-const camera=new THREE.PerspectiveCamera(mobile?76:68,innerWidth/innerHeight,.05,3000);camera.rotation.order='YXZ';
+const camera=new THREE.PerspectiveCamera(mobile?76:68,innerWidth/innerHeight,.05,9000);camera.rotation.order='YXZ';
 
 const SKY=makeSky();scene.add(SKY);
 const OUT=[];
